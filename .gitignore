@@ -1,0 +1,37 @@
+# Android / Gradle
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+android/*.iml
+android/app/*.iml
+android/captures/
+android/.kotlin/
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# Python PoC
+poc/.venv/
+poc/__pycache__/
+poc/runs/
+poc/*.pt
+poc/*_saved_model/
+poc/*.onnx
+poc/output/
+
+# Videos de prueba (pesados)
+videos/
+
+# Varios
+.DS_Store
+Thumbs.db
+.claude/settings.local.json
+poc/tf_*/
+poc/yolo11n_*.onnx
+poc/sm_*/
+poc/coco128/
+poc/*.zip
+poc/*.tflite

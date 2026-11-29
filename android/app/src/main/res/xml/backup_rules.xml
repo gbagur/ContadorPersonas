@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Se respalda la base (histórico de 10 min) y la configuración con Auto Backup de Android. -->
+<full-backup-content>
+    <include domain="database" path="contador.db" />
+    <include domain="sharedpref" path="config.xml" />
+</full-backup-content>

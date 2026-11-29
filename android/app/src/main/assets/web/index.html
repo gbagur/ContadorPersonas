@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contador de peatones</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%230f172a'/%3E%3Cpath d='M2 12h20' stroke='%23facc15' stroke-width='2'/%3E%3Ccircle cx='12' cy='6' r='2.5' fill='white'/%3E%3Cpath d='M9 10h6l1 6h-2l-1 6h-2l-1-6H8z' fill='white'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <span class="logo" aria-hidden="true"></span>
+    <h1>Contador de peatones</h1>
+  </div>
+  <div id="statusPill" class="pill pill-off" title="Estado del contador">● Conectando…</div>
+  <div id="deviceMeta" class="meta"></div>
+  <button id="themeBtn" class="icon-btn" title="Cambiar tema" aria-label="Cambiar tema">◐</button>
+</header>
+
+<div id="alert" class="alert hidden"></div>
+
+<nav class="tabs" role="tablist">
+  <button role="tab" data-tab="live" class="tab active">En vivo</button>
+  <button role="tab" data-tab="hist" class="tab">Histórico</button>
+  <button role="tab" data-tab="patterns" class="tab">Patrones</button>
+  <button role="tab" data-tab="data" class="tab">Datos</button>
+</nav>
+
+<main>
+  <!-- ======================= EN VIVO ======================= -->
+  <section id="tab-live" class="tab-panel">
+    <div class="kpis">
+      <div class="kpi kpi-ab">
+        <div class="kpi-label"><span class="dot dot-ab"></span><span class="lbl-ab">A→B</span></div>
+        <div class="kpi-value" id="kAB">—</div>
+        <div class="kpi-sub"><span id="kABshare"></span> · <span id="kABrate"></span> <span id="kABtrend" class="trend"></span></div>
+      </div>
+      <div class="kpi kpi-ba">
+        <div class="kpi-label"><span class="dot dot-ba"></span><span class="lbl-ba">B→A</span></div>
+        <div class="kpi-value" id="kBA">—</div>
+        <div class="kpi-sub"><span id="kBAshare"></span> · <span id="kBArate"></span> <span id="kBAtrend" class="trend"></span></div>
+      </div>
+      <div class="kpi kpi-total">
+        <div class="kpi-label">Total hoy</div>
+        <div class="kpi-value" id="kTotal">—</div>
+        <div class="kpi-sub" id="kTotalSub"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Últimos 15 minutos <small>(bloques de 5 s, en tiempo real)</small></h2></div>
+      <div id="chLive" class="chart chart-md"></div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head"><h2>Hoy: acumulado por sentido</h2></div>
+        <div id="chCum" class="chart chart-md"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Hoy: circulación cada 10 min</h2></div>
+        <div id="chToday" class="chart chart-md"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Estado del dispositivo</h2></div>
+      <div id="deviceGrid" class="device-grid"></div>
+    </div>
+  </section>
+
+  <!-- ======================= HISTÓRICO ======================= -->
+  <section id="tab-hist" class="tab-panel hidden">
+    <div class="card controls">
+      <div class="ctrl-row">
+        <label>Rango
+          <select id="hPreset">
+            <option value="1h">Última hora</option>
+            <option value="today">Hoy</option>
+            <option value="yesterday">Ayer</option>
+            <option value="7d" selected>Últimos 7 días</option>
+            <option value="30d">Últimos 30 días</option>
+            <option value="month">Este mes</option>
+            <option value="custom">Personalizado</option>
+          </select>
+        </label>
+        <label>Desde <input type="datetime-local" id="hFrom"></label>
+        <label>Hasta <input type="datetime-local" id="hTo"></label>
+        <div class="btn-group">
+          <button id="hPrev" title="Período anterior">◀</button>
+          <button id="hNext" title="Período siguiente">▶</button>
+        </div>
+        <label>Agregado
+          <select id="hG">
+            <option value="auto">Auto</option>
+            <option value="5s">5 s</option>
+            <option value="1m">1 min</option>
+            <option value="5m">5 min</option>
+            <option value="10m">10 min</option>
+            <option value="30m">30 min</option>
+            <option value="1h">1 hora</option>
+            <option value="1d">1 día</option>
+            <option value="1w">1 semana</option>
+            <option value="1M">1 mes</option>
+          </select>
+        </label>
+        <span id="hGinfo" class="muted"></span>
+      </div>
+      <div class="ctrl-row">
+        <span class="seg" role="radiogroup" aria-label="Modo de gráfico">
+          <label><input type="radio" name="hMode" value="lines" checked> Líneas</label>
+          <label><input type="radio" name="hMode" value="mirror"> Espejo</label>
+          <label><input type="radio" name="hMode" value="stack"> Apilado</label>
+        </span>
+        <label class="chk"><input type="checkbox" id="hTotal"> Total</label>
+        <label class="chk"><input type="checkbox" id="hRate"> Tasa (pers/min)</label>
+        <label>Comparar con
+          <select id="hCmp">
+            <option value="none">Nada</option>
+            <option value="prev">Período anterior</option>
+            <option value="week">Misma franja, semana anterior</option>
+          </select>
+        </label>
+        <span class="spacer"></span>
+        <a id="hCsv" class="btn" href="#">⬇ CSV de la vista</a>
+        <a id="hCsvRaw" class="btn" href="#">⬇ CSV 5 s</a>
+      </div>
+      <div id="hNotice" class="notice hidden"></div>
+    </div>
+
+    <div id="summary" class="summary"></div>
+
+    <div class="card">
+      <div class="card-head"><h2>Circulación por sentido</h2><small class="muted">Arrastrá o usá la rueda para hacer zoom · doble clic para volver</small></div>
+      <div id="chMain" class="chart chart-lg"></div>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head"><h2><span class="dot dot-ab"></span> <span class="lbl-ab">A→B</span></h2></div>
+        <div id="chAB" class="chart chart-sm"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2><span class="dot dot-ba"></span> <span class="lbl-ba">B→A</span></h2></div>
+        <div id="chBA" class="chart chart-sm"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Flujo neto <small>(<span class="lbl-ab">A→B</span> − <span class="lbl-ba">B→A</span>)</small></h2></div>
+      <div id="chNet" class="chart chart-sm"></div>
+    </div>
+  </section>
+
+  <!-- ======================= PATRONES ======================= -->
+  <section id="tab-patterns" class="tab-panel hidden">
+    <div class="card controls">
+      <div class="ctrl-row">
+        <label>Período analizado
+          <select id="pRange">
+            <option value="7">Últimos 7 días</option>
+            <option value="28" selected>Últimos 28 días</option>
+            <option value="90">Últimos 90 días</option>
+            <option value="365">Último año</option>
+            <option value="all">Todo el histórico</option>
+          </select>
+        </label>
+        <span id="pInfo" class="muted"></span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Perfil horario <small>(promedio de personas por hora del día)</small></h2></div>
+      <div id="chHourly" class="chart chart-md"></div>
+    </div>
+    <div id="hmNotice" class="notice hidden"></div>
+    <div class="grid2">
+      <div class="card">
+        <div class="card-head"><h2>Día × hora · <span class="lbl-ab">A→B</span></h2></div>
+        <div id="chHeatAB" class="chart chart-heat"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>Día × hora · <span class="lbl-ba">B→A</span></h2></div>
+        <div id="chHeatBA" class="chart chart-heat"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Promedio diario por día de la semana</h2></div>
+      <div id="chWeek" class="chart chart-sm"></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Días</h2><small class="muted">Tocá un encabezado para ordenar</small></div>
+      <div class="table-wrap"><table id="daysTable" class="tbl"></table></div>
+    </div>
+  </section>
+
+  <!-- ======================= DATOS ======================= -->
+  <section id="tab-data" class="tab-panel hidden">
+    <div class="card">
+      <div class="card-head"><h2>Datos de la vista histórica</h2><small id="dInfo" class="muted"></small></div>
+      <div class="table-wrap"><table id="dataTable" class="tbl"></table></div>
+      <div class="pager">
+        <button id="dPrev">◀</button><span id="dPage"></span><button id="dNext">▶</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Descargas</h2></div>
+      <p class="muted">El histórico de 10 minutos se conserva siempre; el detalle de 5 s solo los últimos días (<span id="retInfo"></span>).</p>
+      <div class="btn-row">
+        <a id="dlHist10" class="btn" href="#">⬇ Histórico completo (10 min)</a>
+        <a id="dlHour" class="btn" href="#">⬇ Histórico por hora</a>
+        <a id="dlDay" class="btn" href="#">⬇ Histórico por día</a>
+        <a id="dlRaw" class="btn" href="#">⬇ Detalle 5 s disponible</a>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>Eventos del sistema <small>(últimos 7 días)</small></h2></div>
+      <div class="table-wrap"><table id="eventsTable" class="tbl"></table></div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot muted">Contador de peatones · datos anónimos procesados en el dispositivo · <span id="ver"></span></footer>
+
+<script src="echarts.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
